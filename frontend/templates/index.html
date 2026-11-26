@@ -19,7 +19,11 @@
 
     <meta property="og:title" content="RandomDadGPDB" />
     <meta property="og:description" content="RandomDad General Purpose Discord Bot" />
-    <!-- For Social Media -->
+    <meta property="og:url" content="https://{{.Host}}/" />
+  <meta property="og:image" content="https://{{.Host}}/static/icons/android-chrome-512x512.png" />
+  <meta property="og:type" content="website" />
+  <link rel="discord:component-embed" type="application/json" href="https://{{.Host}}/component-embed.json">
+  <!-- For Social Media -->
     <meta property="description" content="RandomDad General Purpose Discord Bot" />
     <!-- For search engines -->
     <!-- Bootstrap CSS -->
@@ -52,7 +56,7 @@
           <a class="nav-link" href="/status">Status</a>
         </li>
         <li class="nav-item active">
-          <a class="nav-link" href="https://discordapp.com/oauth2/authorize?client_id={{.ClientID}}&scope=applications.commands%20bot&permissions=2253315936217591&response_type=code&redirect_uri={{urlquery (print "https://" .Host "/manage")}}">Add to server</a>
+          <a class="nav-link" href="https://discordapp.com/oauth2/authorize?client_id={{.ClientID}}&scope=applications.commands%20bot&permissions=2534790912928247&response_type=code&redirect_uri={{urlquery (print "https://" .Host "/manage")}}">Add to server</a>
         </li>
         <li class="nav-item active">
           <a class="nav-link" href="https://help.yagpdb.xyz">Documentation</a>

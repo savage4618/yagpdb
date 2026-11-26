@@ -119,7 +119,7 @@ func loadTemplates() {
 
 	coreTemplates := []string{
 		"templates/index.html", "templates/cp_main.html",
-		"templates/cp_nav.html", "templates/cp_selectserver.html", "templates/cp_logs.html",
+		"templates/cp_nav.html", "templates/cp_selectserver.html", "templates/cp_news.html", "templates/cp_logs.html",
 		"templates/status.html", "templates/cp_server_home.html", "templates/cp_core_settings.html",
 	}
 
@@ -178,6 +178,7 @@ func Run() {
 	}
 
 	loadAd()
+	loadLandingComponentEmbed()
 
 	logger.Info("Running webservers")
 	runServers(mux)
@@ -301,13 +302,16 @@ func setupRoutes() *goji.Mux {
 	RootMux.Handle(pat.Get("/api/:server"), ServerPublicAPIMux)
 	RootMux.Handle(pat.Get("/api/:server/*"), ServerPublicAPIMux)
 
-	ServerPublicAPIMux.Handle(pat.Get("/channelperms/:channel"), RequireActiveServer(APIHandler(HandleChannelPermissions)))
+	ServerPublicAPIMux.Handle(pat.Get("/channelperms/:channel"), RequireActiveServer(RequireServerAdminMiddleware(APIHandler(HandleChannelPermissions))))
 	ServerPublicAPIMux.Handle(pat.Get("/status.json"), RequireActiveServer(APIHandler(HandleGuildStatusJSON)))
 
 	// Server selection has its own handler
 	selectServerHandler := SendAddedServerToSetup(RenderHandler(HandleSelectServer, "cp_selectserver"))
 	RootMux.Handle(pat.Get("/manage"), selectServerHandler)
 	RootMux.Handle(pat.Get("/manage/"), selectServerHandler)
+	newsHandler := RenderHandler(HandleNews, "cp_news")
+	RootMux.Handle(pat.Get("/news"), newsHandler)
+	RootMux.Handle(pat.Get("/news/"), newsHandler)
 	RootMux.Handle(pat.Get("/status"), ControllerHandler(HandleStatusHTML, "cp_status"))
 	RootMux.Handle(pat.Get("/status/"), ControllerHandler(HandleStatusHTML, "cp_status"))
 	RootMux.Handle(pat.Get("/status.json"), APIHandler(HandleStatusJSON))
@@ -409,6 +413,7 @@ func setupRootMux() {
 
 	// General handlers
 	mux.Handle(pat.Get("/"), ControllerHandler(HandleLandingPage, "index"))
+	mux.HandleFunc(pat.Get("/component-embed.json"), HandleLandingComponentEmbed)
 	mux.HandleFunc(pat.Get("/login"), HandleLogin)
 	mux.HandleFunc(pat.Get("/confirm_login"), HandleConfirmLogin)
 	mux.HandleFunc(pat.Get("/logout"), HandleLogout)
@@ -460,8 +465,13 @@ type SidebarItem struct {
 	Icon            string
 	CustomIconImage string
 	New             bool
+	NewUntil        time.Time
 	External        bool
 	IsPremium       bool
+}
+
+func (s *SidebarItem) IsNew() bool {
+	return s.New || time.Now().Before(s.NewUntil)
 }
 
 var sideBarItems = make(map[string][]*SidebarItem)

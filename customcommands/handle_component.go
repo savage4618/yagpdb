@@ -39,7 +39,8 @@ func handleInteractionCreate(evt *eventsystem.EventData) {
 		return
 	}
 
-	cState := evt.GS.GetChannelOrThread(interaction.ChannelID)
+	var cState *dstate.ChannelState
+	evt.GS, cState = bot.InteractionChannel(evt.GS, interaction.Interaction)
 	if cState == nil {
 		return
 	}
@@ -73,12 +74,6 @@ func handleInteractionCreate(evt *eventsystem.EventData) {
 			return
 		}
 
-		cMessage, err := common.BotSession.ChannelMessage(cState.ID, interaction.Message.ID)
-		if err == nil {
-			cMessage.GuildID = cState.GuildID
-			interaction.Message = cMessage
-		}
-
 		cID := interaction.MessageComponentData().CustomID
 
 		// continue only if this component was created by a cc
@@ -98,6 +93,12 @@ func handleInteractionCreate(evt *eventsystem.EventData) {
 				respondRestrictedInteraction(&interaction)
 			}
 			return
+		}
+
+		cMessage, err := common.BotSession.ChannelMessage(cState.ID, interaction.Message.ID)
+		if err == nil {
+			cMessage.GuildID = cState.GuildID
+			interaction.Message = cMessage
 		}
 
 		deferResponseToCCs(&interaction, triggeredCmds)
@@ -159,6 +160,8 @@ func respondRestrictedInteraction(interaction *templates.CustomCommandInteractio
 }
 
 func deferResponseToCCs(interaction *templates.CustomCommandInteraction, ccs []*TriggeredCC) {
+	templates.RecordInteractionGuild(interaction.ID, interaction.GuildID)
+
 	def := &discordgo.InteractionResponse{
 		Data: &discordgo.InteractionResponseData{},
 	}
@@ -361,9 +364,10 @@ func ExecuteCustomCommandFromModal(cc *models.CustomCommand, gs *dstate.GuildSet
 		case *discordgo.ActionsRow:
 			for j := 0; j < len(comp.Components); j++ {
 				field, ok := comp.Components[j].(*discordgo.TextInput)
-				if ok {
-					cmdValues = append(cmdValues, field.Value)
+				if !ok {
+					continue
 				}
+				cmdValues = append(cmdValues, field.Value)
 				cID, _ := strings.CutPrefix(field.CustomID, templates.TemplateCustomIDPrefix)
 				modalValues.Set(cID, templates.SDict{
 					"type":      field.Type(),
